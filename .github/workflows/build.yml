@@ -1,0 +1,40 @@
+name: Build APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Tạo project từ script Python
+        run: python3 create_iptv.py
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Cấp quyền gradlew
+        run: chmod +x IPTVApp/gradlew || true
+
+      - name: Build APK
+        working-directory: IPTVApp
+        run: |
+          if [ ! -f gradlew ]; then
+            gradle wrapper
+          fi
+          ./gradlew assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: IPTV-debug-apk
+          path: IPTVApp/app/build/outputs/apk/debug/*.apk
